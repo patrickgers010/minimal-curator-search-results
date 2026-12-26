@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ClaudeSelects 26 dec</title>
-<meta name="claude:search" content="A crate of 50 minimal and microhouse tracks to review one by one. Two curators each work through their own inbox and mark every track red, yellow or green, and each choice goes to its own basket. A track the first curator marks red also leaves the second inbox. Every track opens on YouTube, and a whole day plays as one YouTube list. Near-black or off-white page with large condensed lettering and three coloured buttons per curator. Also called a track inbox, listening list or music curation board.">
+<meta name="claude:search" content="A crate of 50 minimal and microhouse tracks to review one by one. Two curators each work through their own inbox and mark every track red, yellow or green, and each choice goes to its own basket. A track the first curator marks red also leaves the second inbox; one the second curator marks red goes back to the first to judge again. Every track opens on YouTube, and a whole day plays as one YouTube list. Near-black or off-white page with large condensed lettering and three coloured buttons per curator. Also called a track inbox, listening list or music curation board.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -146,6 +146,9 @@ main.wrap { padding-block: 22px 120px; }
 .btn-small { min-height: 34px; padding: 0 12px; font-size: 13px; }
 .btn-wa { background: var(--wa); color: var(--wa-ink); border-color: var(--wa); }
 .btn-wa:hover { border-color: var(--wa); filter: brightness(1.06); }
+.btn-red { color: var(--red-text); border-color: var(--red); }
+.btn-red:hover { border-color: var(--red); background: var(--red-soft); }
+.btn-red.has, .btn-red.has:hover { background: var(--red); color: var(--red-ink); }
 .link-quiet { font-family: var(--mono); font-size: 12px; color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
 .link-quiet:hover { color: var(--fg); border-color: var(--fg); }
 
@@ -293,6 +296,8 @@ main.wrap { padding-block: 22px 120px; }
   const viewer = () => (state.isOwner ? "patrick" : state.canEdit ? "raphael" : null);
   // Wat Patrick op rood zet, verdwijnt ook uit de lijst van Raphael.
   const rejected = (x) => x.data.patrick === "nee";
+  // Wat Raphael op rood zet, gaat terug naar Patrick. `rejudged` onthoudt over welk rood Patrick al opnieuw oordeelde.
+  const rejudge = (x) => x.data.raphael === "nee" && (!x.data.patrick || (x.data.patrick !== "nee" && x.data.rejudged !== x.data.raphaelAt));
 
   function sorted(list) {
     return [...list].sort((a, b) => {
@@ -302,7 +307,8 @@ main.wrap { padding-block: 22px 120px; }
   }
   function select(view) {
     const t = state.tracks;
-    if (view === "inbox-patrick") return sorted(t.filter((x) => !x.data.patrick));
+    if (view === "inbox-patrick") return sorted(t.filter((x) => !x.data.patrick && x.data.raphael !== "nee"));
+    if (view === "rood-raphael") return sorted(t.filter(rejudge));
     if (view === "inbox-raphael") return sorted(t.filter((x) => !x.data.raphael && !rejected(x)));
     const b = basketById[view];
     if (b) return sorted(t.filter((x) => x.data[b.curator.key] === b.verdict.key));
@@ -336,15 +342,19 @@ main.wrap { padding-block: 22px 120px; }
     const key = item.id + curator.key;
     if (busy.has(key)) return;
     busy.add(key);
-    const prev = str(item.data[curator.key]);
-    const next = prev === verdictKey ? "" : verdictKey;
+    const prev = str(item.data[curator.key]), at = curator.key + "At";
+    // Oordeelt Patrick opnieuw na rood van Raphael, dan bevestigt dezelfde kleur de keuze in plaats van die te wissen.
+    const next = prev === verdictKey && !(curator.key === "patrick" && rejudge(item)) ? "" : verdictKey;
+    const patch = { [curator.key]: next, [at]: Date.now() }, before = { [curator.key]: prev, [at]: item.data[at] || 0 };
+    if (curator.key === "patrick" && item.data.raphael === "nee") { patch.rejudged = item.data.raphaelAt || 0; before.rejudged = item.data.rejudged || 0; }
     const ref = state.db.collection("tracks").doc(item.id);
     try {
-      await ref.update({ [curator.key]: next, [curator.key + "At"]: Date.now() });
+      await ref.update(patch);
       const v = verdictOf(next);
       let msg = v ? `${curator.name}: ${v.label} — ${str(item.data.artist)}` : `${curator.name}: oordeel gewist — ${str(item.data.artist)}`;
       if (curator.key === "patrick" && next === "nee" && !item.data.raphael) msg += ". Ook weg uit de inbox van Raphael.";
-      toast(msg, async () => { await ref.update({ [curator.key]: prev, [curator.key + "At"]: Date.now() }); });
+      if (curator.key === "raphael" && next === "nee" && item.data.patrick !== "nee") msg += ". Gaat terug naar Patrick voor een nieuw oordeel.";
+      toast(msg, async () => { await ref.update(before); });
     } catch (e) { toast(writeError(e)); }
     finally { busy.delete(key); }
   }
@@ -517,7 +527,7 @@ main.wrap { padding-block: 22px 120px; }
     const parts = [play, copy];
     if (opts && opts.whatsapp) {
       const to = CURATORS.find((c) => c.key !== viewer()), box = "inbox-" + to.key;
-      const n = select(box).length;
+      const n = select(box).length + (to.key === "patrick" ? select("rood-raphael").length : 0);
       const text = `Yo ${to.name}, ${n ? `${n} ${n === 1 ? "track wacht" : "tracks wachten"} op jouw oordeel` : "nieuwe tracks"} in ClaudeSelects:\n${PAGE_URL}#${box}`;
       parts.push(h("a", { class: "btn btn-small btn-wa", href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener" }, `Stuur naar ${to.name} via WhatsApp`));
     }
@@ -548,9 +558,10 @@ main.wrap { padding-block: 22px 120px; }
         h("h1", { class: "page-title", text: "Inbox " + c.name }),
         h("p", { class: "page-sub" }, `Nieuwe tracks die nog geen oordeel van ${c.name} hebben. `, h("b", { text: "Groen" }), " zet de track in de final selectie, ",
           h("b", { text: "geel" }), " legt hem apart om opnieuw te checken, ", h("b", { text: "rood" }),
-          c.key === "patrick" ? " gooit hem weg, ook uit de inbox van Raphael. Elke keuze komt in een eigen bak." : " gooit hem weg. Elke keuze komt in een eigen bak. Wat Patrick op rood zet, verdwijnt hier ook."),
+          c.key === "patrick" ? " gooit hem weg, ook uit de inbox van Raphael. Elke keuze komt in een eigen bak. Wat Raphael op rood zet, wacht onder de rode knop op een nieuw oordeel." : " stuurt hem terug naar Patrick voor een nieuw oordeel. Elke keuze komt in een eigen bak. Wat Patrick op rood zet, verdwijnt hier ook."),
+        c.key === "patrick" ? redButton() : null,
         mine || !state.canEdit ? dayCrates(c) : listActions(items, "Inbox " + c.name, { whatsapp: true })),
-      trackList(items, "Inbox leeg", `Alles heeft een oordeel van ${c.name}${c.key === "raphael" ? " of staat bij Patrick op rood" : ""}. Vraag Claude om verder te graven; nieuwe tracks verschijnen hier vanzelf.`));
+      trackList(items, "Inbox leeg", `Alles heeft een oordeel van ${c.name}${c.key === "raphael" ? " of staat bij Patrick op rood" : select("rood-raphael").length ? " of wacht onder de rode knop" : ""}. Vraag Claude om verder te graven; nieuwe tracks verschijnen hier vanzelf.`));
     if (mine) {
       const dr = draft("manual", { artist: "", title: "", url: "" });
       frag.append(h("details", { class: "manual", open: state.drafts.__manualOpen ? true : null, ontoggle: (ev) => { state.drafts.__manualOpen = ev.target.open; } },
@@ -568,6 +579,24 @@ main.wrap { padding-block: 22px 120px; }
           })));
     }
     return frag;
+  }
+
+  // Rode knop in de inbox van Patrick, met daarachter de lijst om opnieuw te beoordelen.
+  function redButton() {
+    const n = select("rood-raphael").length;
+    return h("div", { class: "page-actions" },
+      h("button", { class: "btn btn-small btn-red" + (n ? " has" : ""), type: "button", onclick: () => go("rood-raphael") }, `✕ Rood door Raphael (${n})`));
+  }
+
+  function pageRejudge() {
+    const items = select("rood-raphael");
+    return h("div", {},
+      h("div", { class: "page-head" },
+        h("button", { class: "crumb", type: "button", onclick: () => go("inbox-patrick") }, "← Inbox Patrick"),
+        h("h1", { class: "page-title" }, h("span", { class: "sw", style: "background:var(--red)" }), "Rood door Raphael"),
+        h("p", { class: "page-sub", text: "Raphael vond deze tracks niet goed genoeg. Hier oordeelt Patrick opnieuw: na elke keuze verdwijnt de track uit deze lijst. Had Patrick al gekozen, dan bevestigt dezelfde kleur die keuze." }),
+        items.length ? listActions(items, "Rood door Raphael") : null),
+      trackList(items, "Niets om opnieuw te beoordelen", "Zet Raphael een track op rood, dan komt hij hier."));
   }
 
   function pageBakken() {
@@ -605,8 +634,8 @@ main.wrap { padding-block: 22px 120px; }
       trackList(items, "Bak is leeg", `Nog geen tracks met ${b.verdict.label} van ${b.curator.name}.`));
   }
 
-  // ── routing (#inbox-patrick, #inbox-raphael, #bakken, #p-nee … #r-final) ──
-  const VIEWS = new Set(["inbox-patrick", "inbox-raphael", "bakken", ...BASKETS.map((b) => b.id)]);
+  // ── routing (#inbox-patrick, #rood-raphael, #inbox-raphael, #bakken, #p-nee … #r-final) ──
+  const VIEWS = new Set(["inbox-patrick", "rood-raphael", "inbox-raphael", "bakken", ...BASKETS.map((b) => b.id)]);
   function go(view) {
     if (!VIEWS.has(view)) view = "inbox-patrick";
     state.view = view; state.panel = null;
@@ -618,7 +647,7 @@ main.wrap { padding-block: 22px 120px; }
 
   function render() {
     document.querySelectorAll("[data-count]").forEach((el) => { el.textContent = state.loaded ? String(select(el.dataset.count).length) : "–"; });
-    const tabView = basketById[state.view] ? "bakken" : state.view;
+    const tabView = basketById[state.view] ? "bakken" : state.view === "rood-raphael" ? "inbox-patrick" : state.view;
     document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.go === tabView ? "true" : "false"));
     const page = document.getElementById("page");
     page.replaceChildren();
@@ -626,6 +655,7 @@ main.wrap { padding-block: 22px 120px; }
     document.getElementById("status").hidden = true;
     if (state.view === "inbox-patrick") page.append(pageInbox(CURATORS[0]));
     else if (state.view === "inbox-raphael") page.append(pageInbox(CURATORS[1]));
+    else if (state.view === "rood-raphael") page.append(pageRejudge());
     else if (state.view === "bakken") page.append(pageBakken());
     else page.append(pageBasket(basketById[state.view]));
   }
