@@ -1,0 +1,662 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>ClaudeSelects 26 dec</title>
+<meta name="claude:search" content="A crate of 50 minimal and microhouse tracks to review one by one. Two curators each work through their own inbox and mark every track red, yellow or green, and each choice goes to its own basket. A track the first curator marks red also leaves the second inbox. Every track opens on YouTube, and a whole day plays as one YouTube list. Near-black or off-white page with large condensed lettering and three coloured buttons per curator. Also called a track inbox, listening list or music curation board.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+
+<style>
+/* Layout: two-curator crate. Header with three tabs (Inbox Patrick / Inbox Raphael / Bakken);
+   each basket is its own page (#p-nee … #r-final). Track cards carry two verdict rows,
+   red = niet goed genoeg, yellow = opnieuw checken, green = final selectie.
+   SPL!NTR palette: near-black, off-white, signal orange only for the brand. */
+:root {
+  --bg: #0E0E0C;
+  --surface: #171714;
+  --surface-2: #1F1E1A;
+  --line: #2C2B26;
+  --fg: #EDEAE2;
+  --muted: #A29E93;
+  --faint: #66635B;
+  --accent: #E8591A;
+
+  --red: #E5534B;    --red-ink: #0E0E0C;    --red-text: #F07A72;    --red-soft: rgba(229, 83, 75, 0.13);
+  --yellow: #E3B341; --yellow-ink: #0E0E0C; --yellow-text: #E8BE57; --yellow-soft: rgba(227, 179, 65, 0.13);
+  --green: #57AB5A;  --green-ink: #0E0E0C;  --green-text: #6FC172;  --green-soft: rgba(87, 171, 90, 0.13);
+  --wa: #25D366;     --wa-ink: #0E0E0C;
+
+  --display: 'Big Shoulders Display', 'Arial Narrow', Impact, sans-serif;
+  --body: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #EDEAE2; --surface: #F7F5F0; --surface-2: #E4E0D6; --line: #D3CEC2;
+    --fg: #0E0E0C; --muted: #57544D; --faint: #8C887E; --accent: #C9420F;
+    --red: #C0362C;    --red-ink: #FFFFFF;    --red-text: #A82A21;    --red-soft: rgba(192, 54, 44, 0.09);
+    --yellow: #E0AC1F; --yellow-ink: #0E0E0C; --yellow-text: #7A5600; --yellow-soft: rgba(224, 172, 31, 0.14);
+    --green: #2F8A3E;  --green-ink: #FFFFFF;  --green-text: #22702F;  --green-soft: rgba(47, 138, 62, 0.10);
+    --wa: #1FAF55;     --wa-ink: #FFFFFF;
+    color-scheme: light;
+  }
+}
+:root[data-theme="light"] {
+  --bg: #EDEAE2; --surface: #F7F5F0; --surface-2: #E4E0D6; --line: #D3CEC2;
+  --fg: #0E0E0C; --muted: #57544D; --faint: #8C887E; --accent: #C9420F;
+  --red: #C0362C;    --red-ink: #FFFFFF;    --red-text: #A82A21;    --red-soft: rgba(192, 54, 44, 0.09);
+  --yellow: #E0AC1F; --yellow-ink: #0E0E0C; --yellow-text: #7A5600; --yellow-soft: rgba(224, 172, 31, 0.14);
+  --green: #2F8A3E;  --green-ink: #FFFFFF;  --green-text: #22702F;  --green-soft: rgba(47, 138, 62, 0.10);
+  --wa: #1FAF55;     --wa-ink: #FFFFFF;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--body); font-size: 15px; line-height: 1.5; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.wrap {
+  max-width: 800px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Header */
+.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
+.top-inner { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px 24px; padding-block: 16px 0; }
+.brand { padding-bottom: 12px; min-width: 0; }
+.wordmark { font-family: var(--display); font-weight: 800; font-size: 32px; line-height: 0.9; text-transform: uppercase; letter-spacing: 0.01em; }
+.wordmark span { color: var(--accent); }
+.byline { font-family: var(--mono); font-size: 12px; color: var(--muted); margin-top: 6px; letter-spacing: 0.03em; }
+.byline b { color: var(--fg); font-weight: 500; }
+.tabs { display: flex; gap: 2px; overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+.tab {
+  background: none; border: none; cursor: pointer; white-space: nowrap;
+  padding: 10px 12px 12px; border-bottom: 3px solid transparent;
+  font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.04em;
+  text-transform: uppercase; color: var(--faint);
+}
+.tab[aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tab .count { font-family: var(--mono); font-size: 12px; font-weight: 500; margin-left: 4px; color: var(--muted); letter-spacing: 0; }
+
+main.wrap { padding-block: 22px 120px; }
+.status { font-family: var(--mono); font-size: 13px; color: var(--muted); border: 1px dashed var(--line); border-radius: 6px; padding: 14px 16px; margin: 0 0 16px; }
+
+/* Page head */
+.page-head { display: grid; gap: 10px; margin-bottom: 18px; }
+.crumb { font-family: var(--mono); font-size: 12px; color: var(--muted); text-decoration: none; background: none; border: none; padding: 0; cursor: pointer; justify-self: start; }
+.crumb:hover { color: var(--fg); }
+.page-title { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 0.95; margin: 0; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.page-title .sw { display: inline-block; width: 14px; height: 14px; border-radius: 3px; margin-right: 10px; vertical-align: 4px; }
+.page-sub { color: var(--muted); font-size: 14px; margin: 0; max-width: 64ch; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Baskets overview */
+.baskets { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.col-head { font-family: var(--display); font-weight: 800; font-size: 22px; text-transform: uppercase; letter-spacing: 0.02em; padding-bottom: 6px; border-bottom: 2px solid var(--fg); }
+.col-head small { font-family: var(--mono); font-size: 11px; font-weight: 400; color: var(--muted); text-transform: none; letter-spacing: 0; margin-left: 6px; }
+.tile {
+  display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; gap: 0 14px; align-items: center;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 6px;
+  padding: 14px 16px 14px 0; text-align: left; cursor: pointer; overflow: hidden; min-height: 76px;
+}
+.tile:hover { border-color: var(--faint); }
+.tile .bar { align-self: stretch; margin: -14px 0; }
+.tile-label { font-weight: 600; font-size: 15px; }
+.tile-n { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.tile-hint { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+
+/* Card */
+.list { display: flex; flex-direction: column; gap: 12px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 14px; align-items: start; }
+.rank { font-family: var(--display); font-weight: 800; font-size: 30px; line-height: 0.95; color: var(--faint); font-variant-numeric: tabular-nums; min-width: 2ch; }
+.who { min-width: 0; }
+.artist { font-family: var(--display); font-weight: 800; font-size: 26px; line-height: 1; margin: 0; text-transform: uppercase; letter-spacing: 0.01em; overflow-wrap: anywhere; }
+.release { margin: 6px 0 0; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+.release .title { color: var(--fg); font-weight: 500; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag { font-family: var(--mono); font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 3px; padding: 1px 6px; }
+.tag.src { color: var(--accent); border-color: var(--accent); }
+.meter { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; }
+.meter-bars { display: flex; gap: 2px; }
+.meter-bars i { display: block; width: 4px; height: 14px; background: var(--line); border-radius: 1px; }
+.meter-bars i.on { background: var(--fg); }
+.meter-num { font-family: var(--mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.meter-num b { color: var(--fg); font-weight: 500; }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 42px; padding: 0 16px; border-radius: 4px; cursor: pointer;
+  font-family: var(--body); font-weight: 600; font-size: 14px; text-decoration: none;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--fg);
+  transition: transform .08s ease, background-color .12s ease, border-color .12s ease, color .12s ease;
+}
+.btn:active { transform: scale(0.97); }
+.btn:hover { border-color: var(--faint); }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.btn-listen { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.btn-listen:hover { border-color: var(--fg); opacity: .9; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--muted); padding: 0 8px; }
+.btn-ghost:hover { color: var(--fg); border-color: transparent; }
+.btn-small { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.btn-wa { background: var(--wa); color: var(--wa-ink); border-color: var(--wa); }
+.btn-wa:hover { border-color: var(--wa); filter: brightness(1.06); }
+.link-quiet { font-family: var(--mono); font-size: 12px; color: var(--muted); text-decoration: none; border-bottom: 1px solid var(--line); padding-bottom: 1px; }
+.link-quiet:hover { color: var(--fg); border-color: var(--fg); }
+
+/* Verdict rows */
+.verdicts { border-top: 1px solid var(--line); padding-top: 14px; display: grid; gap: 10px; }
+.vrow { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 10px; align-items: center; }
+.vwho { font-family: var(--display); font-weight: 800; font-size: 17px; text-transform: uppercase; letter-spacing: 0.03em; }
+.vwho small { display: block; font-family: var(--mono); font-size: 10px; font-weight: 400; color: var(--accent); letter-spacing: 0.06em; text-transform: uppercase; }
+.vbtns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.v {
+  min-height: 44px; padding: 6px 8px; border-radius: 4px; cursor: pointer; background: transparent;
+  font-family: var(--body); font-weight: 600; font-size: 13px; line-height: 1.15;
+  border: 1.5px solid; transition: transform .08s ease, background-color .12s ease;
+}
+.v:active { transform: scale(0.97); }
+.v.nee   { color: var(--red-text);    border-color: var(--red); }
+.v.check { color: var(--yellow-text); border-color: var(--yellow); }
+.v.final { color: var(--green-text);  border-color: var(--green); }
+.v.nee:hover   { background: var(--red-soft); }
+.v.check:hover { background: var(--yellow-soft); }
+.v.final:hover { background: var(--green-soft); }
+.v.nee[aria-pressed="true"]   { background: var(--red);    color: var(--red-ink); }
+.v.check[aria-pressed="true"] { background: var(--yellow); color: var(--yellow-ink); }
+.v.final[aria-pressed="true"] { background: var(--green);  color: var(--green-ink); }
+.v[disabled] { opacity: .5; cursor: not-allowed; }
+.card-foot { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; justify-content: space-between; }
+
+/* Panels */
+.panel { background: var(--surface-2); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 4px; padding: 16px; display: grid; gap: 12px; }
+.panel h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 18px; text-transform: uppercase; letter-spacing: 0.04em; }
+.field { display: grid; gap: 5px; min-width: 0; }
+.field label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+.field input { width: 100%; min-height: 42px; padding: 8px 10px; border-radius: 4px; border: 1px solid var(--line); background: var(--bg); font-size: 15px; }
+.field .hint { font-size: 12px; color: var(--faint); }
+.fields-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.manual { margin-top: 16px; }
+.manual > summary { cursor: pointer; list-style: none; font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border: 1px dashed var(--faint); border-radius: 4px; color: var(--muted); }
+.manual > summary::-webkit-details-marker { display: none; }
+.manual[open] > summary { margin-bottom: 12px; color: var(--fg); }
+.empty { padding: 26px 0; color: var(--muted); }
+.empty strong { display: block; font-family: var(--display); font-size: 22px; text-transform: uppercase; color: var(--fg); margin-bottom: 4px; }
+
+/* Toast */
+.toast {
+  position: fixed; z-index: 40; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(560px, calc(100% - 32px));
+  background: var(--fg); color: var(--bg); border-radius: 6px; padding: 10px 10px 10px 16px;
+  display: flex; align-items: center; gap: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 14px;
+}
+.toast span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toast button { background: none; border: 1px solid currentColor; color: inherit; border-radius: 4px; min-height: 36px; padding: 0 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+
+@media (max-width: 600px) {
+  .wordmark { font-size: 27px; }
+  .card-head { grid-template-columns: auto minmax(0, 1fr); }
+  .meter { grid-column: 2; flex-direction: row; align-items: center; justify-content: flex-start; margin-top: 6px; }
+  .artist { font-size: 23px; }
+  .vrow { grid-template-columns: 1fr; gap: 6px; }
+  .vwho small { display: inline; margin-left: 6px; }
+  .fields-2 { grid-template-columns: 1fr; }
+  .baskets { grid-template-columns: 1fr; }
+  .page-title { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn, .v { transition: none; } }
+</style>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <div class="brand">
+      <div class="wordmark">Claude<span>Selects</span></div>
+      <div class="byline">Tracks curated by <b>SPL!NTR</b> · RoMinimal</div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Pagina's">
+      <button class="tab" role="tab" data-go="inbox-patrick" aria-selected="true">Inbox Patrick<span class="count" data-count="inbox-patrick">–</span></button>
+      <button class="tab" role="tab" data-go="inbox-raphael" aria-selected="false">Inbox Raphael<span class="count" data-count="inbox-raphael">–</span></button>
+      <button class="tab" role="tab" data-go="bakken" aria-selected="false">Bakken</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="status" id="status">De tracks worden geladen…</p>
+  <div id="page"></div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden>
+  <span id="toastMsg"></span>
+  <button id="toastUndo" type="button">Ongedaan maken</button>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  const PAGE_URL = "https://claude.ai/artifact/TxHzNrKb8F6nrcSSt9kgRB";
+  const CURATORS = [
+    { key: "patrick", name: "Patrick" },
+    { key: "raphael", name: "Raphael" },
+  ];
+  const VERDICTS = [
+    { key: "nee",   label: "Niet goed genoeg", icon: "✕", color: "red" },
+    { key: "check", label: "Opnieuw checken",  icon: "↻", color: "yellow" },
+    { key: "final", label: "Final selectie",   icon: "✓", color: "green" },
+  ];
+  const BASKETS = [];
+  CURATORS.forEach((c, ci) => VERDICTS.forEach((v, vi) => BASKETS.push({
+    id: c.key[0] + "-" + v.key, num: ci * 3 + vi + 1, curator: c, verdict: v,
+    title: `${v.label} · ${c.name}`,
+  })));
+  const basketById = Object.fromEntries(BASKETS.map((b) => [b.id, b]));
+
+  const state = {
+    db: null, canEdit: false, isOwner: false,
+    tracks: [], loaded: false,
+    view: "inbox-patrick",
+    panel: null,        // { id, mode: "extra" | "link" }
+    drafts: {},
+  };
+
+  // ── helpers ──────────────────────────────────────────────
+  function h(tag, props, ...kids) {
+    const el = document.createElement(tag);
+    if (props) for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === "class") el.className = v;
+      else if (k === "text") el.textContent = v;
+      else if (k === "style") el.setAttribute("style", v);
+      else if (k.startsWith("on")) el.addEventListener(k.slice(2), v);
+      else el.setAttribute(k, v === true ? "" : String(v));
+    }
+    for (const c of kids.flat()) {
+      if (c == null || c === false) continue;
+      el.append(c.nodeType ? c : document.createTextNode(String(c)));
+    }
+    return el;
+  }
+  const str = (v) => (typeof v === "string" ? v : v == null ? "" : String(v));
+  const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u.trim()) ? u.trim() : null);
+  function ytId(u) { const m = str(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : null; }
+  const validId = (x) => /^[A-Za-z0-9_-]{11}$/.test(str(x));
+  const ytSearch = (q) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
+  const listenUrl = (d) => (validId(d.videoId) ? "https://www.youtube.com/watch?v=" + d.videoId : safeUrl(d.url) || safeUrl(d.yt) || ytSearch(`${str(d.artist)} ${str(d.title)}`));
+  const verdictOf = (key) => VERDICTS.find((v) => v.key === key);
+  // Wie kijkt er mee: de eigenaar is Patrick, een uitgenodigde Editor is Raphael, een kijker is niemand.
+  const viewer = () => (state.isOwner ? "patrick" : state.canEdit ? "raphael" : null);
+  // Wat Patrick op rood zet, verdwijnt ook uit de lijst van Raphael.
+  const rejected = (x) => x.data.patrick === "nee";
+
+  function sorted(list) {
+    return [...list].sort((a, b) => {
+      const ao = typeof a.data.order === "number" ? a.data.order : 1e9, bo = typeof b.data.order === "number" ? b.data.order : 1e9;
+      return ao - bo || (a.data.addedAt || 0) - (b.data.addedAt || 0);
+    });
+  }
+  function select(view) {
+    const t = state.tracks;
+    if (view === "inbox-patrick") return sorted(t.filter((x) => !x.data.patrick));
+    if (view === "inbox-raphael") return sorted(t.filter((x) => !x.data.raphael && !rejected(x)));
+    const b = basketById[view];
+    if (b) return sorted(t.filter((x) => x.data[b.curator.key] === b.verdict.key));
+    return [];
+  }
+
+  // ── toast ────────────────────────────────────────────────
+  let toastTimer = null, toastUndo = null;
+  function toast(msg, undo) {
+    document.getElementById("toastMsg").textContent = msg;
+    document.getElementById("toastUndo").hidden = !undo;
+    toastUndo = undo || null;
+    const t = document.getElementById("toast"); t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { t.hidden = true; toastUndo = null; }, undo ? 6000 : 3500);
+  }
+  document.getElementById("toastUndo").addEventListener("click", async () => {
+    const fn = toastUndo; toastUndo = null; document.getElementById("toast").hidden = true;
+    if (fn) { try { await fn(); toast("Hersteld."); } catch (e) { toast("Herstellen lukte niet. Probeer het opnieuw."); } }
+  });
+  function writeError(e) {
+    const code = e && e.code;
+    if (code === "invalid_argument") return "Je hebt geen schrijfrechten op deze lijst.";
+    if (code === "quota_exceeded") return "De lijst zit vol. Verwijder eerst een paar tracks.";
+    return "Opslaan lukte niet. Controleer je verbinding en probeer het opnieuw.";
+  }
+
+  // ── writes ───────────────────────────────────────────────
+  const busy = new Set();
+  async function setVerdict(item, curator, verdictKey) {
+    const key = item.id + curator.key;
+    if (busy.has(key)) return;
+    busy.add(key);
+    const prev = str(item.data[curator.key]);
+    const next = prev === verdictKey ? "" : verdictKey;
+    const ref = state.db.collection("tracks").doc(item.id);
+    try {
+      await ref.update({ [curator.key]: next, [curator.key + "At"]: Date.now() });
+      const v = verdictOf(next);
+      let msg = v ? `${curator.name}: ${v.label} — ${str(item.data.artist)}` : `${curator.name}: oordeel gewist — ${str(item.data.artist)}`;
+      if (curator.key === "patrick" && next === "nee" && !item.data.raphael) msg += ". Ook weg uit de inbox van Raphael.";
+      toast(msg, async () => { await ref.update({ [curator.key]: prev, [curator.key + "At"]: Date.now() }); });
+    } catch (e) { toast(writeError(e)); }
+    finally { busy.delete(key); }
+  }
+
+  async function saveLink(item, url) {
+    const clean = safeUrl(url);
+    const id = ytId(clean);
+    if (url && !clean) throw { code: "client", message: "De link moet met https:// beginnen." };
+    if (clean && !id) throw { code: "client", message: "Dit lijkt geen YouTube-videolink. Plak de link van de video zelf." };
+    await state.db.collection("tracks").doc(item.id).update({ url: clean || "", videoId: id || "" });
+    toast(clean ? "YouTube-link opgeslagen." : "YouTube-link verwijderd.");
+  }
+
+  async function addTrack({ artist, title, url, label, source, verdictFor }) {
+    const clean = safeUrl(url);
+    if (url && !clean) throw { code: "client", message: "De link moet met https:// beginnen." };
+    const doc = {
+      artist: str(artist).trim(), title: str(title).trim(), label: str(label),
+      date: "", rating: null, tags: [], yt: "", bc: "",
+      url: clean || "", videoId: ytId(clean) || "",
+      source, addedAt: Date.now(),
+      patrick: "", raphael: "",
+    };
+    if (verdictFor) { doc[verdictFor] = "final"; doc[verdictFor + "At"] = Date.now(); }
+    const ref = state.db.collection("tracks").doc();
+    await ref.set(doc);
+    toast(verdictFor ? `${doc.artist} – ${doc.title} staat in Final selectie · ${verdictFor === "patrick" ? "Patrick" : "Raphael"}.` : `${doc.artist} – ${doc.title} staat in beide inboxen.`,
+      async () => { await ref.delete(); });
+  }
+
+  async function removeTrack(item) {
+    const data = { ...item.data };
+    try {
+      await state.db.collection("tracks").doc(item.id).delete();
+      toast(`Verwijderd: ${str(data.artist)} – ${str(data.title)}`, async () => { await state.db.collection("tracks").doc(item.id).set(data); });
+    } catch (e) { toast(writeError(e)); }
+  }
+
+  // ── pieces ───────────────────────────────────────────────
+  function meter(r) {
+    if (typeof r !== "number") return h("div");
+    const n = Math.max(0, Math.min(10, Math.round(r)));
+    const bars = h("div", { class: "meter-bars", "aria-hidden": "true" });
+    for (let i = 0; i < 10; i++) bars.append(h("i", { class: i < n ? "on" : null }));
+    return h("div", { class: "meter", role: "img", "aria-label": `Match met de RoMinimal-stijl: ${n} van 10` },
+      bars, h("div", { class: "meter-num" }, h("b", { text: String(n) }), "/10 match"));
+  }
+
+  function field(id, label, input, hint) {
+    return h("div", { class: "field" }, h("label", { for: id, text: label }), input, hint ? h("span", { class: "hint", text: hint }) : null);
+  }
+
+  function panelForm(key, heading, fields, submitLabel, onSubmit, onCancel) {
+    const submit = h("button", { class: "btn btn-listen", type: "submit" }, submitLabel);
+    const form = h("form", { class: "panel", novalidate: true, onsubmit: async (ev) => {
+      ev.preventDefault(); submit.disabled = true;
+      try { await onSubmit(); delete state.drafts[key]; }
+      catch (e) { toast(e && e.code === "client" ? e.message : writeError(e)); submit.disabled = false; }
+    } }, h("h3", { text: heading }), fields,
+      h("div", { class: "row" }, submit, onCancel ? h("button", { class: "btn btn-ghost", type: "button", onclick: onCancel }, "Annuleren") : null));
+    return form;
+  }
+
+  function draft(key, init) { return state.drafts[key] || (state.drafts[key] = init); }
+  const bind = (d, k) => (ev) => { d[k] = ev.target.value; };
+
+  function card(item, idx) {
+    const d = item.data;
+    const artist = str(d.artist), title = str(d.title);
+    const bc = safeUrl(d.bc);
+    const srcLabel = d.source === "extra" ? "eigen vondst" : d.source === "manual" ? "handmatig" : null;
+
+    const el = h("article", { class: "card" },
+      h("div", { class: "card-head" },
+        h("div", { class: "rank", text: String(idx + 1).padStart(2, "0") }),
+        h("div", { class: "who" },
+          h("h2", { class: "artist", text: artist }),
+          h("p", { class: "release" }, h("span", { class: "title", text: title }), d.label ? ` · ${str(d.label)}` : "", d.date ? ` · ${str(d.date)}` : ""),
+          h("div", { class: "tags" },
+            srcLabel ? h("span", { class: "tag src", text: srcLabel }) : null,
+            (Array.isArray(d.tags) ? d.tags.slice(0, 4) : []).map((t) => h("span", { class: "tag", text: str(t) })))),
+        meter(d.rating)),
+      h("div", { class: "row" },
+        h("a", { class: "btn btn-listen", href: listenUrl(d), target: "_blank", rel: "noopener" }, validId(d.videoId) ? "▶ Speel op YouTube" : "▶ Zoek op YouTube"),
+        safeUrl(d.storeUrl) ? h("a", { class: "link-quiet", href: safeUrl(d.storeUrl), target: "_blank", rel: "noopener" }, `${str(d.storeName) || "Winkel"} ↗`) : null,
+        bc ? h("a", { class: "link-quiet", href: bc, target: "_blank", rel: "noopener" }, "Bandcamp ↗") : null));
+
+    // verdict rows
+    const vbox = h("div", { class: "verdicts" });
+    CURATORS.forEach((c) => {
+      const mine = (c.key === "patrick" && state.isOwner) || (c.key === "raphael" && state.canEdit && !state.isOwner);
+      vbox.append(h("div", { class: "vrow" },
+        h("div", { class: "vwho" }, c.name, mine ? h("small", { text: "jij" }) : null),
+        h("div", { class: "vbtns", role: "group", "aria-label": `Oordeel ${c.name}` },
+          VERDICTS.map((v) => h("button", {
+            class: "v " + v.key, type: "button",
+            "aria-pressed": d[c.key] === v.key ? "true" : "false",
+            disabled: !state.canEdit,
+            title: `${v.label} · ${c.name}`,
+            onclick: () => setVerdict(item, c, v.key),
+          }, `${v.icon} ${v.label}`)))));
+    });
+    el.append(vbox);
+
+    if (state.canEdit) {
+      const open = state.panel && state.panel.id === item.id ? state.panel.mode : null;
+      const toggle = (mode) => () => { state.panel = open === mode ? null : { id: item.id, mode }; render(); };
+      el.append(h("div", { class: "card-foot" },
+        h("div", { class: "row" },
+          h("button", { class: "btn btn-ghost btn-small", type: "button", "aria-expanded": String(open === "extra"), onclick: toggle("extra") }, `+ Ander nummer van ${artist}`),
+          h("button", { class: "btn btn-ghost btn-small", type: "button", "aria-expanded": String(open === "link"), onclick: toggle("link") }, validId(d.videoId) ? "YouTube-link wijzigen" : "YouTube-link plakken")),
+        d.source && d.source !== "dig" ? h("button", { class: "btn btn-ghost btn-small", type: "button", onclick: () => removeTrack(item) }, "Verwijderen") : null));
+
+      const fid = "f" + item.id.replace(/[^a-z0-9]/gi, "");
+      if (open === "link") {
+        const dr = draft(item.id + "-link", { url: str(d.url) });
+        el.append(panelForm(item.id + "-link", "YouTube-link",
+          field(fid + "-url", "Link van de video", h("input", { id: fid + "-url", type: "url", inputmode: "url", placeholder: "https://www.youtube.com/watch?v=…", value: dr.url, oninput: bind(dr, "url") }),
+            "Met een link speelt de knop deze video direct af, en telt hij mee in ‘Speel bak op YouTube’."),
+          "Link opslaan",
+          async () => { await saveLink(item, str(dr.url).trim()); state.panel = null; render(); },
+          () => { state.panel = null; render(); }));
+      }
+      if (open === "extra") {
+        const dr = draft(item.id + "-extra", { title: "", url: "" });
+        const who = state.isOwner ? "patrick" : "raphael";
+        el.append(panelForm(item.id + "-extra", `Ander nummer van ${artist}`,
+          [field(fid + "-t", "Tracknaam", h("input", { id: fid + "-t", type: "text", required: true, placeholder: "Naam van het nummer", value: dr.title, oninput: bind(dr, "title") })),
+           field(fid + "-u", "YouTube-link (optioneel)", h("input", { id: fid + "-u", type: "url", inputmode: "url", placeholder: "https://www.youtube.com/watch?v=…", value: dr.url, oninput: bind(dr, "url") }),
+             `Komt in Final selectie · ${who === "patrick" ? "Patrick, en in de inbox van Raphael" : "Raphael, en in de inbox van Patrick"}.`)],
+          "Toevoegen",
+          async () => {
+            if (!str(dr.title).trim()) throw { code: "client", message: "Vul de tracknaam in." };
+            await addTrack({ artist, title: dr.title, url: str(dr.url).trim(), label: d.label, source: "extra", verdictFor: who });
+            state.panel = null; render();
+          },
+          () => { state.panel = null; render(); }));
+      }
+    }
+    return el;
+  }
+
+  function trackList(items, emptyTitle, emptyText) {
+    if (!items.length) return h("div", { class: "empty" }, h("strong", { text: emptyTitle }), emptyText);
+    return h("div", { class: "list" }, items.map((it, i) => card(it, i)));
+  }
+
+  async function copyText(text, btn) {
+    const done = () => { const old = btn.textContent; btn.textContent = "✓ Gekopieerd"; setTimeout(() => { btn.textContent = old; }, 1800); };
+    try { await navigator.clipboard.writeText(text); done(); }
+    catch (e) {
+      const ta = h("textarea", { style: "position:fixed;left:0;top:0;width:1px;height:1px;opacity:0" });
+      ta.value = text; document.body.append(ta); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e2) { toast("Kopiëren lukte niet."); }
+      ta.remove();
+    }
+  }
+
+  function listActions(items, name, opts) {
+    const ids = items.map((x) => str(x.data.videoId)).filter(validId).slice(0, 50);
+    const play = ids.length
+      ? h("a", { class: "btn btn-small", href: "https://www.youtube.com/watch_videos?video_ids=" + ids.join(","), target: "_blank", rel: "noopener",
+          title: `${ids.length} van ${items.length} tracks hebben een YouTube-link` }, `▶ Speel bak op YouTube (${ids.length})`)
+      : h("button", { class: "btn btn-small", type: "button", disabled: true, title: "Plak eerst YouTube-links bij de tracks" }, "▶ Speel bak op YouTube");
+    const copy = h("button", { class: "btn btn-small", type: "button" }, "Kopieer lijst");
+    copy.addEventListener("click", () => {
+      const lines = items.map((x, i) => `${i + 1}. ${str(x.data.artist)} – ${str(x.data.title)}\n   ${listenUrl(x.data)}`);
+      copyText(`${name} — ClaudeSelects\n\n${lines.join("\n")}`, copy);
+    });
+    const parts = [play, copy];
+    if (opts && opts.whatsapp) {
+      const to = CURATORS.find((c) => c.key !== viewer()), box = "inbox-" + to.key;
+      const n = select(box).length;
+      const text = `Yo ${to.name}, ${n ? `${n} ${n === 1 ? "track wacht" : "tracks wachten"} op jouw oordeel` : "nieuwe tracks"} in ClaudeSelects:\n${PAGE_URL}#${box}`;
+      parts.push(h("a", { class: "btn btn-small btn-wa", href: "https://wa.me/?text=" + encodeURIComponent(text), target: "_blank", rel: "noopener" }, `Stuur naar ${to.name} via WhatsApp`));
+    }
+    return h("div", { class: "page-actions" }, parts);
+  }
+
+  // ── pages ────────────────────────────────────────────────
+  // Dagkratten: elke dagelijkse run van Claude zet `batch` (JJJJ-MM-DD) op zijn tracks; per dag 1 YouTube-lijst (max 50).
+  function dayCrates(c) {
+    const pool = c.key === "raphael" ? state.tracks.filter((x) => !rejected(x)) : state.tracks;
+    const days = [...new Set(pool.map((x) => str(x.data.batch)).filter((b) => /^\d{4}-\d{2}-\d{2}$/.test(b)))].sort().reverse().slice(0, 7);
+    if (!days.length) return null;
+    const links = days.map((day, i) => {
+      const all = sorted(pool.filter((x) => x.data.batch === day));
+      const ids = all.map((x) => str(x.data.videoId)).filter(validId).slice(0, 50);
+      if (!ids.length) return null;
+      const name = new Date(day + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
+      return h("a", { class: "btn btn-small" + (i === 0 ? " btn-listen" : ""), href: "https://www.youtube.com/watch_videos?video_ids=" + ids.join(","), target: "_blank", rel: "noopener" }, `▶ ${name} (${ids.length})`);
+    });
+    return h("div", { class: "field" }, h("label", { text: "Dagkratten op YouTube" }), h("div", { class: "page-actions" }, links));
+  }
+
+  // Eigen inbox: dagkratten en track toevoegen. Inbox van de ander: afspelen, kopiëren en WhatsApp.
+  function pageInbox(c) {
+    const items = select("inbox-" + c.key), mine = viewer() === c.key;
+    const frag = h("div", {},
+      h("div", { class: "page-head" },
+        h("h1", { class: "page-title", text: "Inbox " + c.name }),
+        h("p", { class: "page-sub" }, `Nieuwe tracks die nog geen oordeel van ${c.name} hebben. `, h("b", { text: "Groen" }), " zet de track in de final selectie, ",
+          h("b", { text: "geel" }), " legt hem apart om opnieuw te checken, ", h("b", { text: "rood" }),
+          c.key === "patrick" ? " gooit hem weg, ook uit de inbox van Raphael. Elke keuze komt in een eigen bak." : " gooit hem weg. Elke keuze komt in een eigen bak. Wat Patrick op rood zet, verdwijnt hier ook."),
+        mine || !state.canEdit ? dayCrates(c) : listActions(items, "Inbox " + c.name, { whatsapp: true })),
+      trackList(items, "Inbox leeg", `Alles heeft een oordeel van ${c.name}${c.key === "raphael" ? " of staat bij Patrick op rood" : ""}. Vraag Claude om verder te graven; nieuwe tracks verschijnen hier vanzelf.`));
+    if (mine) {
+      const dr = draft("manual", { artist: "", title: "", url: "" });
+      frag.append(h("details", { class: "manual", open: state.drafts.__manualOpen ? true : null, ontoggle: (ev) => { state.drafts.__manualOpen = ev.target.open; } },
+        h("summary", {}, "+ Track toevoegen aan inbox"),
+        panelForm("manual", "Track toevoegen",
+          [h("div", { class: "fields-2" },
+            field("m-artist", "Artiest", h("input", { id: "m-artist", type: "text", required: true, value: dr.artist, oninput: bind(dr, "artist") })),
+            field("m-title", "Tracknaam", h("input", { id: "m-title", type: "text", required: true, value: dr.title, oninput: bind(dr, "title") }))),
+           field("m-url", "YouTube-link (optioneel)", h("input", { id: "m-url", type: "url", inputmode: "url", placeholder: "https://www.youtube.com/watch?v=…", value: dr.url, oninput: bind(dr, "url") }))],
+          "Toevoegen",
+          async () => {
+            if (!str(dr.artist).trim() || !str(dr.title).trim()) throw { code: "client", message: "Vul artiest en tracknaam in." };
+            await addTrack({ artist: dr.artist, title: dr.title, url: str(dr.url).trim(), source: "manual" });
+            state.drafts.__manualOpen = false; render();
+          })));
+    }
+    return frag;
+  }
+
+  function pageBakken() {
+    const grid = h("div", { class: "baskets" });
+    CURATORS.forEach((c) => {
+      const col = h("div", { style: "display:grid;gap:10px;align-content:start" },
+        h("div", { class: "col-head" }, c.name, h("small", { text: "bakken " + (c.key === "patrick" ? "1–3" : "4–6") })));
+      BASKETS.filter((b) => b.curator === c).forEach((b) => {
+        const n = select(b.id).length;
+        col.append(h("button", { class: "tile", type: "button", onclick: () => go(b.id) },
+          h("span", { class: "bar", style: `background:var(--${b.verdict.color})` }),
+          h("span", {}, h("span", { class: "tile-label", text: `${b.verdict.icon} ${b.verdict.label}` }), h("br"),
+            h("span", { class: "tile-hint", text: `Bak ${b.num} · open →` })),
+          h("span", { class: "tile-n", text: String(n), style: `color:var(--${b.verdict.color}-text)` })));
+      });
+      grid.append(col);
+    });
+    const both = state.tracks.filter((x) => x.data.patrick === "final" && x.data.raphael === "final").length;
+    return h("div", {},
+      h("div", { class: "page-head" },
+        h("h1", { class: "page-title", text: "Bakken" }),
+        h("p", { class: "page-sub" }, "Elke keuze heeft een eigen bak. Open een bak om de tracks te zien, opnieuw te beluisteren of je oordeel te wijzigen. ",
+          both ? h("b", { text: `${both} ${both === 1 ? "track staat" : "tracks staan"} in de final selectie van allebei.` }) : null)),
+      grid);
+  }
+
+  function pageBasket(b) {
+    const items = select(b.id);
+    return h("div", {},
+      h("div", { class: "page-head" },
+        h("button", { class: "crumb", type: "button", onclick: () => go("bakken") }, "← Alle bakken"),
+        h("h1", { class: "page-title" }, h("span", { class: "sw", style: `background:var(--${b.verdict.color})` }), `Bak ${b.num} · ${b.verdict.label}`),
+        h("p", { class: "page-sub", text: `Tracks die ${b.curator.name} op ${b.verdict.label} zette.` }),
+        items.length ? listActions(items, b.title, { whatsapp: b.verdict.key === "final" && b.curator.key === viewer() }) : null),
+      trackList(items, "Bak is leeg", `Nog geen tracks met ${b.verdict.label} van ${b.curator.name}.`));
+  }
+
+  // ── routing (#inbox-patrick, #inbox-raphael, #bakken, #p-nee … #r-final) ──
+  const VIEWS = new Set(["inbox-patrick", "inbox-raphael", "bakken", ...BASKETS.map((b) => b.id)]);
+  function go(view) {
+    if (!VIEWS.has(view)) view = "inbox-patrick";
+    state.view = view; state.panel = null;
+    try { history.replaceState(null, "", "#" + view); } catch (e) { /* hash not writable here */ }
+    render(); window.scrollTo(0, 0);
+  }
+  document.querySelectorAll(".tab").forEach((t) => t.addEventListener("click", () => go(t.dataset.go)));
+  window.addEventListener("hashchange", () => { const v = location.hash.slice(1); if (VIEWS.has(v) && v !== state.view) { state.view = v; render(); } });
+
+  function render() {
+    document.querySelectorAll("[data-count]").forEach((el) => { el.textContent = state.loaded ? String(select(el.dataset.count).length) : "–"; });
+    const tabView = basketById[state.view] ? "bakken" : state.view;
+    document.querySelectorAll(".tab").forEach((t) => t.setAttribute("aria-selected", t.dataset.go === tabView ? "true" : "false"));
+    const page = document.getElementById("page");
+    page.replaceChildren();
+    if (!state.loaded) return;
+    document.getElementById("status").hidden = true;
+    if (state.view === "inbox-patrick") page.append(pageInbox(CURATORS[0]));
+    else if (state.view === "inbox-raphael") page.append(pageInbox(CURATORS[1]));
+    else if (state.view === "bakken") page.append(pageBakken());
+    else page.append(pageBasket(basketById[state.view]));
+  }
+  function setStatus(msg) { const s = document.getElementById("status"); s.textContent = msg; s.hidden = false; }
+
+  // ── boot ─────────────────────────────────────────────────
+  const use = (n) => (window.claude && typeof window.claude.use === "function" ? window.claude.use(n) : Promise.resolve(null));
+  const startHash = location.hash.slice(1);
+  if (VIEWS.has(startHash)) state.view = startHash;
+  render();
+
+  (async function boot() {
+    const [db, user] = await Promise.all([use("db"), use("user")]);
+    if (!db) { setStatus("De tracks zijn alleen te zien in de gepubliceerde pagina op claude.ai, als je bent ingelogd."); return; }
+    state.db = db;
+    if (user) {
+      state.isOwner = !!(await user.isOwner());
+      state.canEdit = !!(await user.canEdit());
+    }
+    if (viewer() === "raphael" && !VIEWS.has(location.hash.slice(1))) { state.view = "inbox-raphael"; render(); }
+    const timer = setTimeout(() => { if (!state.loaded) setStatus("De tracks zijn nog niet bereikbaar. Controleer je verbinding; de pagina blijft het proberen."); }, 10000);
+    db.collection("tracks").onSnapshot((snap) => {
+      state.tracks = snap.docs.map((d) => ({ id: d.id, data: d.data() || {} }));
+      if (!snap.metadata.fromCache || snap.size) { state.loaded = true; clearTimeout(timer); }
+      render();
+    }, (e) => {
+      clearTimeout(timer);
+      setStatus(e && e.code === "revoked" ? "Je hebt geen toegang meer tot deze lijst." : "De tracks konden niet worden geladen. Laad de pagina later opnieuw.");
+    });
+  })();
+})();
+</script>
+
+</body></html>
