@@ -1,6 +1,6 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>ClaudeSelects 26 dec</title>
-<meta name="claude:search" content="A crate of 50 minimal and microhouse tracks to review one by one. Two curators each work through their own inbox and mark every track red, yellow or green, and each choice goes to its own basket. A track the first curator marks red also leaves the second inbox; one the second curator marks red goes back to the first to judge again. Every track opens on YouTube, and a whole day plays as one YouTube list. Near-black or off-white page with large condensed lettering and three coloured buttons per curator. Also called a track inbox, listening list or music curation board.">
+<meta name="claude:search" content="A crate of 50 minimal and microhouse tracks to review one by one. Two curators each work through their own inbox and mark every track red, yellow or green, and each choice goes to its own basket. A track the first curator marks red also leaves the second inbox; one the second curator marks red goes back to the first to judge again. Every track opens on YouTube, a whole day plays as one YouTube list, and a day can carry a real playlist to save to your own library. Near-black or off-white page with large condensed lettering and three coloured buttons per curator. Also called a track inbox, listening list or music curation board.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -263,6 +263,7 @@ main.wrap { padding-block: 22px 120px; }
   const state = {
     db: null, canEdit: false, isOwner: false,
     tracks: [], loaded: false,
+    playlists: {},      // dag → id van een echte YouTube-playlist
     view: "inbox-patrick",
     panel: null,        // { id, mode: "extra" | "link" }
     drafts: {},
@@ -289,6 +290,9 @@ main.wrap { padding-block: 22px 120px; }
   const safeUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u.trim()) ? u.trim() : null);
   function ytId(u) { const m = str(u).match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/embed\/|\/live\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : null; }
   const validId = (x) => /^[A-Za-z0-9_-]{11}$/.test(str(x));
+  // Alleen een echte playlist heeft op YouTube een opslaanknop; de tijdelijke lijst (TL…) achter de ▶-knoppen niet.
+  const listId = (u) => { const m = str(u).match(/[?&]list=([A-Za-z0-9_-]{2,80})/); return m ? m[1] : null; };
+  const validList = (x) => /^(?:PL|OLAK5uy_)[A-Za-z0-9_-]{10,70}$/.test(str(x));
   const ytSearch = (q) => "https://www.youtube.com/results?search_query=" + encodeURIComponent(q);
   const listenUrl = (d) => (validId(d.videoId) ? "https://www.youtube.com/watch?v=" + d.videoId : safeUrl(d.url) || safeUrl(d.yt) || ytSearch(`${str(d.artist)} ${str(d.title)}`));
   const verdictOf = (key) => VERDICTS.find((v) => v.key === key);
@@ -366,6 +370,16 @@ main.wrap { padding-block: 22px 120px; }
     if (clean && !id) throw { code: "client", message: "Dit lijkt geen YouTube-videolink. Plak de link van de video zelf." };
     await state.db.collection("tracks").doc(item.id).update({ url: clean || "", videoId: id || "" });
     toast(clean ? "YouTube-link opgeslagen." : "YouTube-link verwijderd.");
+  }
+
+  // Playlist bij een dagkrat: collectie `crates`, document = dag (JJJJ-MM-DD).
+  async function saveList(day, url) {
+    const id = listId(url);
+    if (url && !validList(id)) throw { code: "client", message: !id ? "Dit lijkt geen playlistlink. Plak de deellink van de playlist zelf."
+      : id.startsWith("TL") ? "Dit is de tijdelijke lijst. Sla hem eerst op als nieuwe playlist en plak daarna die link."
+      : "Deze lijst kan een ander niet openen. Plak de link van een eigen playlist." };
+    await state.db.collection("crates").doc(day).set({ playlist: url ? id : "", at: Date.now() });
+    toast(url ? "Playlist-link opgeslagen." : "Playlist-link verwijderd.");
   }
 
   async function addTrack({ artist, title, url, label, source, verdictFor }) {
@@ -540,14 +554,41 @@ main.wrap { padding-block: 22px 120px; }
     const pool = c.key === "raphael" ? state.tracks.filter((x) => !rejected(x)) : state.tracks;
     const days = [...new Set(pool.map((x) => str(x.data.batch)).filter((b) => /^\d{4}-\d{2}-\d{2}$/.test(b)))].sort().reverse().slice(0, 7);
     if (!days.length) return null;
+    const dayName = (day) => new Date(day + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
     const links = days.map((day, i) => {
       const all = sorted(pool.filter((x) => x.data.batch === day));
       const ids = all.map((x) => str(x.data.videoId)).filter(validId).slice(0, 50);
       if (!ids.length) return null;
-      const name = new Date(day + "T12:00:00").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
-      return h("a", { class: "btn btn-small" + (i === 0 ? " btn-listen" : ""), href: "https://www.youtube.com/watch_videos?video_ids=" + ids.join(","), target: "_blank", rel: "noopener" }, `▶ ${name} (${ids.length})`);
+      return h("a", { class: "btn btn-small" + (i === 0 ? " btn-listen" : ""), href: "https://www.youtube.com/watch_videos?video_ids=" + ids.join(","), target: "_blank", rel: "noopener" }, `▶ ${dayName(day)} (${ids.length})`);
     });
-    return h("div", { class: "field" }, h("label", { text: "Dagkratten op YouTube" }), h("div", { class: "page-actions" }, links));
+    return [h("div", { class: "field" }, h("label", { text: "Dagkratten op YouTube" }), h("div", { class: "page-actions" }, links)),
+      ...days.map((day) => cratePlaylist(day, "Playlist " + dayName(day)))];
+  }
+
+  // Playlist van een dagkrat om in je eigen bibliotheek op te slaan. Een Editor plakt de link 1 keer; daarna ziet iedereen de knoppen.
+  function cratePlaylist(day, name) {
+    const id = state.playlists[day], key = "crate-" + day, open = !!state.panel && state.panel.id === key;
+    if (!id && !state.canEdit) return null;
+    const close = () => { state.panel = null; render(); };
+    const link = (host, text) => h("a", { class: "btn btn-small", href: `https://${host}/playlist?list=${id}`, target: "_blank", rel: "noopener", "aria-label": `${name}: ${text}` }, text);
+    const el = h("div", { class: "field" }, h("label", { text: name }),
+      h("div", { class: "page-actions" },
+        ...(id ? [link("www.youtube.com", "Open in YouTube"), link("music.youtube.com", "Open in YouTube Music")] : []),
+        state.canEdit ? h("button", { class: "btn btn-small" + (id ? " btn-ghost" : ""), type: "button", "aria-expanded": String(open),
+          onclick: () => { state.panel = open ? null : { id: key, mode: "playlist" }; render(); } }, id ? "Link wijzigen" : "+ Playlist-link plakken") : null),
+      h("span", { class: "hint", style: "color:var(--muted)", text: id
+        ? "Tik daar op Opslaan, soms onder de drie puntjes. Dan staat de playlist in je eigen bibliotheek."
+        : "Nog geen playlist om op te slaan. Plak de link, dan verschijnen hier voor iedereen de knoppen." }));
+    if (open && state.canEdit) {
+      const dk = key + (id || ""), dr = draft(dk, { url: id ? "https://www.youtube.com/playlist?list=" + id : "" }); // nieuwe link = nieuw concept
+      el.append(panelForm(dk, name,
+        field("crate-url", "Link van de playlist", h("input", { id: "crate-url", type: "url", inputmode: "url", placeholder: "https://music.youtube.com/playlist?list=…", value: dr.url, oninput: bind(dr, "url") }),
+          "Zet de playlist op Openbaar of Verborgen. Een privéplaylist kan alleen de maker openen."),
+        "Link opslaan",
+        async () => { await saveList(day, str(dr.url).trim()); close(); },
+        close));
+    }
+    return el;
   }
 
   // Eigen inbox: dagkratten en track toevoegen. Inbox van de ander: afspelen, kopiëren en WhatsApp.
@@ -685,6 +726,10 @@ main.wrap { padding-block: 22px 120px; }
       clearTimeout(timer);
       setStatus(e && e.code === "revoked" ? "Je hebt geen toegang meer tot deze lijst." : "De tracks konden niet worden geladen. Laad de pagina later opnieuw.");
     });
+    db.collection("crates").onSnapshot((snap) => {
+      state.playlists = Object.fromEntries(snap.docs.map((d) => [d.id, str((d.data() || {}).playlist)]).filter(([, id]) => validList(id)));
+      render();
+    }, () => { /* zonder playlists werkt de rest gewoon door */ });
   })();
 })();
 </script>
